@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/rforth"
+
+# Usage:
+#   rforth [file.fth ...]     run one or more Forth source files
+#   rforth                    start the interactive REPL
+#   rforth -i file.fth        run files, then drop into the REPL
+def repl(interp)
+  puts "rforth — a Forth in Ruby. Type words and press enter. 'bye' to exit."
+  loop do
+    print "> "
+    line = $stdin.gets
+    break if line.nil?
+
+    begin
+      interp.run(line)
+      puts " ok"
+    rescue StopIteration
+      break
+    rescue RForth::Error => e
+      warn " error: #{e.message}"
+      interp.stack.clear
+    end
+  end
+  puts "\nbye"
+end
+
+interp = RForth::Interp.new
+files = ARGV.dup
+interactive = files.delete("-i")
+
+files.each do |path|
+  interp.run(File.read(path))
+rescue RForth::Error => e
+  warn "#{path}: #{e.message}"
+  exit 1
+end
+
+repl(interp) if interactive || files.empty?
